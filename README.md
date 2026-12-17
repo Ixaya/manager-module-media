@@ -18,19 +18,19 @@ permissions.
 
 | Path | What it is |
 |---|---|
-| `media/module.json` | the manifest: contract v1 fields and the table prefix the module owns |
+| `module.json` | the manifest: contract v1 fields and the table prefix the module owns |
 | `composer.json` | the package; it requires nothing the framework does not already ship |
-| `media/config/media.php` | the defaults: accepted types, size ceiling, variants, quota, storage root |
-| `media/controllers/api/Files.php` | the REST endpoints |
-| `media/libraries/Media_lib.php` | upload, listing, rename, delete, references, delivery |
-| `media/libraries/Media_variants.php` | the image variants, written on upload |
-| `media/libraries/Media_serve.php` | the headers a stored file is served with |
-| `media/libraries/Media_name.php` | the display name a caller's name becomes |
-| `media/libraries/Media_access.php` | the three permissions and their declared gate |
-| `media/models/Media_file.php` | one row per stored file |
-| `media/models/Media_reference.php` | who uses a file |
-| `media/migrations/default/*` | the two tables, each with its own `down()` |
-| `media/tests/*` | the suite: refusals, exact variant sizes, headers, references |
+| `config/media.php` | the defaults: accepted types, size ceiling, variants, quota, storage root |
+| `controllers/api/Files.php` | the REST endpoints |
+| `libraries/Media_lib.php` | upload, listing, rename, delete, references, delivery |
+| `libraries/Media_variants.php` | the image variants, written on upload |
+| `libraries/Media_serve.php` | the headers a stored file is served with |
+| `libraries/Media_name.php` | the display name a caller's name becomes |
+| `libraries/Media_access.php` | the three permissions and their declared gate |
+| `models/Media_file.php` | one row per stored file |
+| `models/Media_reference.php` | who uses a file |
+| `migrations/default/*` | the two tables, each with its own `down()` |
+| `tests/*` | the suite: refusals, exact variant sizes, headers, references |
 | `LICENSE` | MIT, Copyright (c) 2026 Ixaya |
 
 ## Install
@@ -39,19 +39,20 @@ permissions.
 composer require ixaya/manager-module-media
 ```
 
-Two edits in the project, because the module registry is opt-in:
+The package root **is** the module root: `module.json`, `controllers/`,
+`libraries/` sit at the top of the package — the same tree a project keeps in
+`application/modules/media/`. 2.5.x resolves a module by directory name under a
+module location and still does not look in `vendor/`, so one link puts the package
+where both the HMVC loader and `manager/tools` find it (this is the step
+`tools/ci-consumer-project.sh` of the monorepo makes; it goes away with
+`t_ebc96500`):
 
-```php
-// application/config/config.php — the key is the package root, NOT the module
-// directory; the offset is relative to APPPATH . 'controllers/'. With
-// '../vendor/…' as the key the module resolves and its migrations never run.
-$config['modules_locations'] = [
-	APPPATH . '../vendor/ixaya/manager-module-media/' => '../../vendor/ixaya/manager-module-media/',
-] + $config['modules_locations'];
+```bash
+ln -sfn ../../vendor/ixaya/manager-module-media application/modules/media
 ```
 
 ```php
-// application/config/modules.php
+// application/config/modules.php — the registry decides what routes
 $config['modules_registry'] = true;
 $config['modules'] = [
 	// ...the modules the project already lists...
@@ -60,19 +61,22 @@ $config['modules'] = [
 ```
 
 Then register the framework hook (`MGR_Bootstrap::modules` in
-`application/config/hooks.php`, shipped commented out) and run:
+`application/config/hooks.php`, shipped commented out) and run, from the project
+root:
 
 ```bash
-bin/cli_run.sh manager/tools/modules verify media --lint
-bin/cli_run.sh manager/tools/migrate
+bash bin/cli_run.sh manager/tools/modules verify media --lint
+bash bin/cli_run.sh manager/tools/migrate
 ```
 
 Version 2.5.2 has no `modules enable` command — `manager/tools` implements
 `modules list` and `modules verify` only. Listing the module in
 `application/config/modules.php` *is* the enable step.
 
-Once the two migrations have run, `manager/tools/plan` reports the module as
-`vendor:ixaya:manager-module-media:media:default`.
+`modules list` then reports `media 0.2.0 contract 1 enabled` through the link,
+and before the migrations run `manager/tools/plan` names the runner target as
+`modules:media:default … pending:2`; after them, `pending:0` and the two tables
+exist.
 
 ## The endpoints
 
@@ -238,8 +242,8 @@ The suite boots the consumer project, so it needs one with the module
 installed:
 
 ```bash
-MGR_PROJECT_ROOT="$PWD" vendor/bin/phpunit -c vendor/ixaya/manager-module-media/media/phpunit.xml
-vendor/bin/phpstan analyse -c vendor/ixaya/manager-module-media/media/phpstan.neon
+MGR_PROJECT_ROOT="$PWD" vendor/bin/phpunit -c vendor/ixaya/manager-module-media/phpunit.xml
+vendor/bin/phpstan analyse -c vendor/ixaya/manager-module-media/phpstan.neon
 ```
 
 Measured on PostgreSQL 19 (`pdo/pgsql`, `DB_LOCALE_CI=und-u-ks-level2`), PHP
