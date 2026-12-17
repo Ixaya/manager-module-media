@@ -78,6 +78,10 @@ class Media_lib
 		}
 
 		$extension = Media_name::extension_for($detected, $allowed);
+		if ($extension === '') {
+			return $this->failure(415, 'The file type ' . $detected . ' has no extension this library stores.');
+		}
+
 		$sent = is_string($sent_extension) ? strtolower($sent_extension) : '';
 		if ($sent !== '' && !in_array($sent, $allowed[$detected], true)) {
 			return $this->failure(415, 'The file name extension does not match its content (detected ' . $detected . ').');

@@ -42,12 +42,11 @@ composer require ixaya/manager-module-media
 Two edits in the project, because the module registry is opt-in:
 
 ```php
-// application/config/config.php — the package root, NOT the module directory.
-// The offset is relative to APPPATH . 'controllers/'; with '../vendor/…' the
-// module resolves and its migrations never run.
+// application/config/config.php — the key is the package root, NOT the module
+// directory; the offset is relative to APPPATH . 'controllers/'. With
+// '../vendor/…' as the key the module resolves and its migrations never run.
 $config['modules_locations'] = [
-	APPPATH . 'modules/' => '../modules/',
-	APPPATH . '../../vendor/ixaya/manager-module-media/' => '../../vendor/ixaya/manager-module-media/',
+	APPPATH . '../vendor/ixaya/manager-module-media/' => '../../vendor/ixaya/manager-module-media/',
 ] + $config['modules_locations'];
 ```
 
